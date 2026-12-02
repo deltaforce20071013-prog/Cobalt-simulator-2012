@@ -5,32 +5,67 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Cobalt Simulator 3D</title>
+
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#080b10;color:white;font-family:Arial;overflow:hidden}
+body{
+ margin:0;
+ background:#080b10;
+ color:white;
+ font-family:Arial;
+ overflow:hidden;
+}
 #scene{position:fixed;inset:0}
 #loading{
- position:fixed;inset:0;z-index:10;
- display:flex;align-items:center;justify-content:center;
- background:#080b10;text-align:center;padding:25px;
+ position:fixed;
+ inset:0;
+ z-index:10;
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ background:#080b10;
+ text-align:center;
+ padding:25px;
 }
 #message{color:#45dfff;font-size:17px}
 #sub{color:#9eabb9;font-size:12px;margin-top:12px}
 #top{
- position:fixed;top:12px;left:12px;right:12px;
- display:flex;justify-content:space-between;pointer-events:none;
+ position:fixed;
+ top:12px;
+ left:12px;
+ right:12px;
+ display:flex;
+ justify-content:space-between;
+ pointer-events:none;
 }
 .logo{color:#43dfff;font-weight:bold;letter-spacing:2px}
 #controls{
- position:fixed;bottom:15px;left:0;right:0;
- display:flex;justify-content:center;gap:10px;
+ position:fixed;
+ bottom:15px;
+ left:0;
+ right:0;
+ display:flex;
+ justify-content:center;
 }
 button{
- background:#102438;color:white;border:1px solid #1688ad;
- border-radius:12px;padding:12px 18px;
+ background:#102438;
+ color:white;
+ border:1px solid #1688ad;
+ border-radius:12px;
+ padding:12px 18px;
 }
 </style>
+
+<script type="importmap">
+{
+ "imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+ }
+}
+</script>
 </head>
+
 <body>
 
 <div id="scene"></div>
@@ -38,7 +73,7 @@ button{
 <div id="loading">
  <div>
   <div id="message">COBALT 3D YUKLANMOQDA...</div>
-  <div id="sub">Haqiqiy avtomobil modeli ochilmoqda</div>
+  <div id="sub">Haqiqiy avtomobil modeli tayyorlanmoqda</div>
  </div>
 </div>
 
@@ -52,37 +87,44 @@ button{
 </div>
 
 <script type="module">
-import * as THREE from
-'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
-import {GLTFLoader} from
-'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
+import * as THREE from 'three';
 
-import {OrbitControls} from
-'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
+import {GLTFLoader}
+ from 'three/addons/loaders/GLTFLoader.js';
+
+import {OrbitControls}
+ from 'three/addons/controls/OrbitControls.js';
 
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x080c12);
 
 const camera=new THREE.PerspectiveCamera(
- 45,innerWidth/innerHeight,.01,1000
+ 45,
+ innerWidth/innerHeight,
+ 0.01,
+ 1000
 );
 
 const renderer=new THREE.WebGLRenderer({
- antialias:true,alpha:false
+ antialias:false,
+ alpha:false,
+ powerPreference:'high-performance'
 });
 
 renderer.setSize(innerWidth,innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+renderer.setPixelRatio(Math.min(devicePixelRatio,1));
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure=1.1;
-renderer.shadowMap.enabled=true;
+renderer.shadowMap.enabled=false;
 
-document.querySelector('#scene').appendChild(renderer.domElement);
+document.querySelector('#scene')
+ .appendChild(renderer.domElement);
 
-// Yorug‘lik
-scene.add(new THREE.HemisphereLight(0xffffff,0x343b48,2));
+scene.add(
+ new THREE.HemisphereLight(0xffffff,0x343b48,2)
+);
 
 const light=new THREE.DirectionalLight(0xffffff,2.5);
 light.position.set(5,10,7);
@@ -92,124 +134,193 @@ const fill=new THREE.DirectionalLight(0x8abaff,1.2);
 fill.position.set(-5,4,-5);
 scene.add(fill);
 
-// Kamera boshqaruvi — faqat modelni tekshirish uchun
-const controls=new OrbitControls(camera,renderer.domElement);
-controls.enableDamping=true;
-controls.dampingFactor=.06;
-controls.minDistance=.5;
-controls.maxDistance=20;
-controls.target.set(0,0,0);
+const controls=new OrbitControls(
+ camera,
+ renderer.domElement
+);
 
-let car=null;
+controls.enableDamping=true;
+controls.dampingFactor=0.06;
+controls.minDistance=0.5;
+controls.maxDistance=30;
+
 let savedPosition=null;
 let savedTarget=null;
 
 const message=document.querySelector('#message');
 const sub=document.querySelector('#sub');
+const loading=document.querySelector('#loading');
+
+function showError(error){
+ console.error(error);
+ message.textContent='MODEL YUKLANMADI';
+ sub.textContent=String(error?.message || error).slice(0,250);
+}
 
 async function loadCar(){
- try{
-  message.textContent='3D MODEL OCHILMOQDA...';
 
-  const response=await fetch('./chevrolet_cobalt_ltz.glb.gz');
+ try{
+
+  message.textContent='MODEL FAYLI YUKLANMOQDA...';
+  sub.textContent='Cobalt 3D fayli olinmoqda';
+
+  const response=await fetch(
+   './chevrolet_cobalt_ltz.glb.gz',
+   {cache:'no-store'}
+  );
 
   if(!response.ok){
-   throw new Error('Model fayli topilmadi: '+response.status);
+   throw new Error(
+    'Fayl topilmadi. HTTP: '+response.status
+   );
   }
 
   if(!window.DecompressionStream){
-   throw new Error('Brauzer GZIP ochishni qo‘llamaydi.');
+   throw new Error(
+    'Brauzer GZIP formatini ochishni qo‘llamaydi'
+   );
   }
 
   const compressed=await response.arrayBuffer();
+
+  message.textContent='GZIP FAYL OCHILMOQDA...';
+  sub.textContent='Model tayyorlanmoqda';
+
   const stream=new Blob([compressed])
    .stream()
    .pipeThrough(new DecompressionStream('gzip'));
 
   const buffer=await new Response(stream).arrayBuffer();
 
-  sub.textContent='Model Three.js ga yuklanmoqda...';
+  message.textContent='HAQIQIY COBALT 3D OCHILMOQDA...';
+  sub.textContent='Bu jarayon biroz vaqt olishi mumkin';
 
   const loader=new GLTFLoader();
 
-  loader.parse(buffer,'',gltf=>{
-   car=gltf.scene;
-   scene.add(car);
+  const gltf=await new Promise((resolve,reject)=>{
 
-   car.traverse(obj=>{
-    if(obj.isMesh){
-     obj.castShadow=true;
-     obj.receiveShadow=true;
-     if(obj.material){
-      obj.material.needsUpdate=true;
-     }
-    }
-   });
-
-   // Model o‘lchamini hisoblash
-   const bounds=new THREE.Box3().setFromObject(car);
-   const center=bounds.getCenter(new THREE.Vector3());
-   const size=bounds.getSize(new THREE.Vector3());
-
-   controls.target.copy(center);
-
-   const maxSize=Math.max(size.x,size.y,size.z);
-   const distance=maxSize*1.8;
-
-   camera.position.set(
-    center.x,
-    center.y+maxSize*.35,
-    center.z+distance
+   loader.parse(
+    buffer,
+    '',
+    resolve,
+    reject
    );
 
-   camera.near=.01;
-   camera.far=maxSize*20;
-   camera.updateProjectionMatrix();
-
-   controls.update();
-
-   savedPosition=camera.position.clone();
-   savedTarget=center.clone();
-
-   document.querySelector('#loading').style.display='none';
-
-   console.log('Model yuklandi');
-   console.log('O‘lcham:',size);
-   console.log('Markaz:',center);
-
-  },error=>{
-   throw error;
   });
 
+  message.textContent='MODEL SAHNAGA JOYLASHTIRILMOQDA...';
+
+  const car=gltf.scene;
+  scene.add(car);
+
+  car.traverse(obj=>{
+
+   if(obj.isMesh){
+
+    obj.castShadow=false;
+    obj.receiveShadow=false;
+
+    if(obj.material){
+     obj.material.needsUpdate=true;
+    }
+
+   }
+
+  });
+
+  const bounds=new THREE.Box3()
+   .setFromObject(car);
+
+  const center=bounds.getCenter(
+   new THREE.Vector3()
+  );
+
+  const size=bounds.getSize(
+   new THREE.Vector3()
+  );
+
+  const maxSize=Math.max(
+   size.x,
+   size.y,
+   size.z
+  );
+
+  controls.target.copy(center);
+
+  const distance=maxSize*1.8;
+
+  camera.position.set(
+   center.x,
+   center.y+maxSize*0.35,
+   center.z+distance
+  );
+
+  camera.near=0.01;
+  camera.far=maxSize*20;
+  camera.updateProjectionMatrix();
+
+  controls.update();
+
+  savedPosition=camera.position.clone();
+  savedTarget=center.clone();
+
+  loading.style.display='none';
+
+  console.log('Cobalt modeli ochildi',size);
+
  }catch(error){
-  message.textContent='MODEL YUKLANMADI';
-  sub.textContent=error.message;
-  console.error(error);
+
+  showError(error);
+
  }
+
 }
 
 window.resetView=()=>{
+
  if(savedPosition){
+
   camera.position.copy(savedPosition);
   controls.target.copy(savedTarget);
   controls.update();
+
  }
+
 };
 
 window.addEventListener('resize',()=>{
+
  camera.aspect=innerWidth/innerHeight;
  camera.updateProjectionMatrix();
+
  renderer.setSize(innerWidth,innerHeight);
+ renderer.setPixelRatio(Math.min(devicePixelRatio,1));
+
 });
 
+renderer.domElement.addEventListener(
+ 'webglcontextlost',
+ event=>{
+  event.preventDefault();
+  showError(
+   new Error('Telefon grafik xotirasi bilan bog‘liq xatolik')
+  );
+ }
+);
+
 function animate(){
+
  requestAnimationFrame(animate);
+
  controls.update();
+
  renderer.render(scene,camera);
+
 }
 
-loadCar();
 animate();
+loadCar();
+
 </script>
 </body>
 </html>
